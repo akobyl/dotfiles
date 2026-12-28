@@ -1,18 +1,35 @@
 #!/bin/sh
-# Syncs ~/.config/wezterm/ to the Windows config path.
-# Checksums below cause chezmoi to re-run this script when any wezterm file changes.
-# wezterm.lua:      {{ include "dot_config/wezterm/wezterm.lua" | sha256sum }}
-# features.lua:     {{ include "dot_config/wezterm/features.lua" | sha256sum }}
-# theme_rotator.lua:{{ include "dot_config/wezterm/theme_rotator.lua" | sha256sum }}
-# globals.toml:     {{ include "dot_config/wezterm/globals.toml" | sha256sum }}
+set -eu
+# Changes to any managed WezTerm module or asset retrigger the WSL-to-Windows copy.
+# README.md: {{ include "dot_config/wezterm/README.md" | sha256sum }}
+# UNICODE-LICENSE.txt: {{ include "dot_config/wezterm/UNICODE-LICENSE.txt" | sha256sum }}
+# WEZTERM-LICENSE.md: {{ include "dot_config/wezterm/WEZTERM-LICENSE.md" | sha256sum }}
+# appearance.lua: {{ include "dot_config/wezterm/appearance.lua" | sha256sum }}
+# characters.lua: {{ include "dot_config/wezterm/characters.lua" | sha256sum }}
+# colors.lua: {{ include "dot_config/wezterm/colors.lua" | sha256sum }}
+# emoji.json: {{ include "dot_config/wezterm/emoji.json" | sha256sum }}
+# features.lua: {{ include "dot_config/wezterm/features.lua" | sha256sum }}
+# fonts.lua: {{ include "dot_config/wezterm/fonts.lua" | sha256sum }}
+# globals.toml: {{ include "dot_config/wezterm/globals.toml" | sha256sum }}
+# helpers.lua: {{ include "dot_config/wezterm/helpers.lua" | sha256sum }}
+# hyperlinks.lua: {{ include "dot_config/wezterm/hyperlinks.lua" | sha256sum }}
+# keys.lua: {{ include "dot_config/wezterm/keys.lua" | sha256sum }}
+# nerdfont_names.json: {{ include "dot_config/wezterm/nerdfont_names.json" | sha256sum }}
+# status.lua: {{ include "dot_config/wezterm/status.lua" | sha256sum }}
+# tabs.lua: {{ include "dot_config/wezterm/tabs.lua" | sha256sum }}
+# weather.lua: {{ include "dot_config/wezterm/weather.lua" | sha256sum }}
+# wezterm.lua: {{ include "dot_config/wezterm/wezterm.lua" | sha256sum }}
+# docker.lua: {{ include "dot_config/wezterm/docker.lua" | sha256sum }}
+# theme_rotator.lua: {{ include "dot_config/wezterm/theme_rotator.lua" | sha256sum }}
+# scripts/scheme_picker.py: {{ include "dot_config/wezterm/scripts/scheme_picker.py" | sha256sum }}
 
 DEST="/mnt/c/Users/Andy/.config/wezterm"
 SRC="$HOME/.config/wezterm"
 
 if mountpoint -q /mnt/c 2>/dev/null; then
-    mkdir -p "$DEST"
-    cp "$SRC/wezterm.lua"      "$DEST/wezterm.lua"
-    cp "$SRC/features.lua"     "$DEST/features.lua"
-    cp "$SRC/theme_rotator.lua" "$DEST/theme_rotator.lua"
-    cp "$SRC/globals.toml"     "$DEST/globals.toml"
+    mkdir -p "$DEST/scripts"
+    for file in 'README.md' 'UNICODE-LICENSE.txt' 'WEZTERM-LICENSE.md' 'appearance.lua' 'characters.lua' 'colors.lua' 'emoji.json' 'features.lua' 'fonts.lua' 'globals.toml' 'helpers.lua' 'hyperlinks.lua' 'keys.lua' 'nerdfont_names.json' 'status.lua' 'tabs.lua' 'weather.lua' 'wezterm.lua' 'docker.lua' 'theme_rotator.lua'; do
+        cp "$SRC/$file" "$DEST/$file"
+    done
+    cp "$SRC/scripts/scheme_picker.py" "$DEST/scripts/scheme_picker.py"
 fi

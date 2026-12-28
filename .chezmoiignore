@@ -1,2 +1,8 @@
 # Ignore nvim plugin lock file — changes too frequently
 dot_config/nvim/lazy-lock.json
+
+# Machine-specific WezTerm data and temporary writes
+.config/wezterm/local_config.lua
+.config/wezterm/tab_bookmarks.json
+.config/wezterm/*.tmp
+.config/wezterm/scripts/__pycache__

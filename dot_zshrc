@@ -28,3 +28,15 @@ alias lg='lazygit'
 alias nv='nvim'
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+
+# WezTerm semantic command-output zones (keep the existing OSC 7 CWD hook).
+if [[ ${TERM_PROGRAM-} == WezTerm || -n ${WEZTERM_PANE-} ]] &&
+   (( ! ${preexec_functions[(Ie)__wezterm_semantic_preexec]} )); then
+    for _wezterm_integration in /etc/profile.d/wezterm.sh /usr/share/wezterm/shell-integration/wezterm.sh; do
+        if [[ -r $_wezterm_integration ]]; then
+            WEZTERM_SHELL_SKIP_CWD=1 source "$_wezterm_integration"
+            break
+        fi
+    done
+    unset _wezterm_integration
+fi

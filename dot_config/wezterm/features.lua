@@ -1,68 +1,66 @@
--- See https://github.com/andrewberty/dotfiles/blob/main/wezterm/features.lua
-
 local wezterm = require("wezterm")
-local act = wezterm.action
-local M = {}
+local helpers = require("helpers")
+local M = { globals_path = wezterm.config_dir .. "/globals.toml" }
 
-M.globals_path = wezterm.config_dir .. "/globals.toml"
+wezterm.add_to_config_reload_watch_list(M.globals_path)
 
-M.getLuaFromTOML = function()
-	local file = assert(io.open(M.globals_path, "r"))
-	local toml = file:read("a")
-	file:close()
-	-- wezterm.log_info("get lua from toml: " .. toml)
-	return wezterm.serde.toml_decode(toml)
-end
-
-M.writeLuaToTOML = function(lua)
-	local toml = wezterm.serde.toml_encode_pretty(lua)
-	local file = assert(io.open(M.globals_path, "w"))
-	file:write(toml)
-	file:close()
-end
-
-M.switcher = function(window, pane, title, data, action)
-	local choices = {}
-
-	for key, _ in pairs(data) do
-		table.insert(choices, { label = tostring(key) })
+function M.read()
+	local text = helpers.read(M.globals_path)
+	local ok, data = pcall(wezterm.serde.toml_decode, text or "")
+	if not ok then
+		wezterm.log_warn("Invalid globals.toml; using defaults: " .. tostring(data))
+		data = {}
 	end
-
-	table.sort(choices, function(c1, c2)
-		return c1.label < c2.label
-	end)
-
-	window:perform_action(act.InputSelector({ title = title, choices = choices, fuzzy = true, action = action }), pane)
-end
-
-M.theme_switcher = function(window, pane)
-	local schemes = wezterm.get_builtin_color_schemes()
-	local action = wezterm.action_callback(function(inner_window, _, _, label)
-		if label then
-			local overrides = inner_window:get_config_overrides() or {}
-			overrides.color_scheme = label
-			inner_window:set_config_overrides(overrides)
+	if type(data.colorscheme) ~= "string" then
+		data.colorscheme = "Afterglow (Gogh)"
+	end
+	if type(data.font) ~= "string" then
+		data.font = "FiraCode Nerd Font"
+	end
+	if type(data.font_size) ~= "number" or data.font_size < 6 then
+		data.font_size = 13
+	end
+	if type(data.padding) ~= "table" then
+		data.padding = {}
+	end
+	for _, side in ipairs({ "left", "right", "top", "bottom" }) do
+		if type(data.padding[side]) ~= "number" or data.padding[side] < 0 then
+			data.padding[side] = 0
 		end
-	end)
-
-	M.switcher(window, pane, "🎨 Pick a Theme!", schemes, action)
+	end
+	return data
 end
 
-M.togglePadding = function()
-	local lua = M.getLuaFromTOML()
-	if lua.padding.top == 0 then
-		lua.padding = { top = 20, bottom = 20, left = 20, right = 20 }
-	else
-		lua.padding = { top = 0, bottom = 0, left = 0, right = 0 }
+function M.update(window, change)
+	-- Re-read for each action so changes from another window are retained.
+	local raw = helpers.read(M.globals_path)
+	if raw then
+		local valid = pcall(wezterm.serde.toml_decode, raw)
+		if not valid then
+			helpers.notify(window, "Fix globals.toml before saving settings; the file was left intact.")
+			return false
+		end
 	end
-	M.writeLuaToTOML(lua)
-end
-
-M.is_dark = function()
-	if wezterm.gui then
-		return wezterm.gui.get_appearance():find("Dark")
+	local data = M.read()
+	change(data)
+	local ok, err = helpers.write(M.globals_path, wezterm.serde.toml_encode_pretty(data))
+	if not ok then
+		helpers.notify(window, "Could not save settings: " .. tostring(err))
+		return false
 	end
+	-- Remove overrides left by the previous config's nonpersistent pickers.
+	local overrides = window:get_config_overrides() or {}
+	overrides.color_scheme, overrides.colors, overrides.font, overrides.window_padding = nil, nil, nil, nil
+	window:set_config_overrides(overrides)
+	window:perform_action(wezterm.action.ReloadConfiguration, window:active_pane())
 	return true
+end
+
+function M.toggle_padding(window)
+	M.update(window, function(data)
+		local size = data.padding.top == 0 and 10 or 0
+		data.padding = { left = size, right = size, top = size, bottom = size }
+	end)
 end
 
 return M
