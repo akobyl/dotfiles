@@ -1,8 +1,8 @@
-colorscheme = "Afterglow (Gogh)"
-dark_scheme = "Gruvbox Dark (Gogh)"
-light_scheme = "Solarized Light (Gogh)"
+colorscheme = "Ayu Dark (Gogh)"
+dark_scheme = "Ayu Dark (Gogh)"
 font = "FiraCode Nerd Font"
 font_size = 13
+light_scheme = "Ayu Light (Gogh)"
 
 [padding]
 bottom = 0

@@ -40,11 +40,11 @@ function M.apply(config)
 		local left, right = {}, {}
 		local cwd = helpers.cwd(pane)
 		if cwd then
-			table.insert(left, helpers.short_path(cwd))
+			table.insert(right, helpers.short_path(cwd))
 		end
 		local branch = M.branch(cwd, pane:get_domain_name())
 		if branch ~= "" then
-			table.insert(left, " " .. branch)
+			table.insert(right, " " .. branch)
 		end
 		local weather_ok, text = pcall(weather.text, location)
 		if weather_ok and text ~= "" then
@@ -67,6 +67,9 @@ function M.apply(config)
 		table.insert(right, (now.min >= 30 and halves or clocks)[now.hour % 12 + 1] .. " " .. os.date("%H:%M"))
 		local fg = window:effective_config().resolved_palette.foreground
 		local function format(parts)
+			if #parts == 0 then
+				return ""
+			end
 			return wezterm.format({
 				{ Foreground = { Color = fg } },
 				{ Text = "  " .. table.concat(parts, " | ") .. "  " },

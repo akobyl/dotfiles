@@ -27,7 +27,21 @@ export NVM_DIR="$HOME/.nvm"
 alias lg='lazygit'
 alias nv='nvim'
 
+tdm() {
+    local current=$(gsettings get org.gnome.desktop.interface color-scheme)
+    if [[ "$current" == "'prefer-dark'" ]]; then
+        gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
+        echo "light mode"
+    else
+        gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+        echo "dark mode"
+    fi
+}
+
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+
+# opencode
+export PATH=/home/andy/.opencode/bin:$PATH
 
 # WezTerm semantic command-output zones (keep the existing OSC 7 CWD hook).
 if [[ ${TERM_PROGRAM-} == WezTerm || -n ${WEZTERM_PANE-} ]] &&
@@ -40,3 +54,7 @@ if [[ ${TERM_PROGRAM-} == WezTerm || -n ${WEZTERM_PANE-} ]] &&
     done
     unset _wezterm_integration
 fi
+
+# macOS-style clipboard commands
+alias pbcopy='xclip -selection clipboard'
+alias pbpaste='xclip -selection clipboard -o'
