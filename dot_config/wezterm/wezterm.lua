@@ -62,7 +62,8 @@ end
 
 local function project_dirs()
     local dirs = {}
-    for _, base in ipairs({ "/home/andy/dev", "/home/andy/dev/gamez" }) do
+    local home = wezterm.target_triple:find("apple") and wezterm.home_dir or "/home/andy"
+    for _, base in ipairs({ home .. "/dev", home .. "/dev/gamez" }) do
         local ok, out = pcall(function()
             local h = io.popen("ls -1 " .. base .. " 2>/dev/null")
             local r = h:read("*a"); h:close(); return r
@@ -71,9 +72,8 @@ local function project_dirs()
             for entry in out:gmatch("[^\r\n]+") do
                 if entry ~= "" then
                     local full = base .. "/" .. entry
-                    local dc = io.popen("test -d '" .. full .. "' && echo dir")
-                    local is_dir = dc:read("*a"):match("dir"); dc:close()
-                    if is_dir then table.insert(dirs, full) end
+                    local ok_dir = wezterm.run_child_process({ "test", "-d", full })
+                    if ok_dir then table.insert(dirs, full) end
                 end
             end
         end
@@ -169,20 +169,28 @@ end
 
 -- ─── font / window ────────────────────────────────────────────────────────────
 
-config.font      = wezterm.font("FiraCode Nerd Font")
+if wezterm.target_triple:find("apple") then
+    config.font_dirs = { wezterm.home_dir .. "/Library/Fonts" }
+end
+config.font      = wezterm.font(wezterm.target_triple:find("apple") and "JetBrainsMono Nerd Font" or "FiraCode Nerd Font")
 config.font_size = 13
 config.harfbuzz_features = { "liga=1", "zero" }
 
+if wezterm.target_triple:find("apple") then
+    config.default_prog = { "/bin/zsh", "-l" }
+    config.default_cwd = wezterm.home_dir
+else
 config.default_domain = "WSL:Ubuntu-22.04"
-config.default_prog   = { "wsl" }
-config.default_cwd    = "\\\\wsl.localhost\\Ubuntu-22.04\\home\\andy"
-config.allow_win32_input_mode = false
-config.window_padding = { left = 0, right = 0, top = 0, bottom = 0 }
+    config.default_prog   = { "wsl" }
+    config.default_cwd    = "\\\\wsl.localhost\\Ubuntu-22.04\\home\\andy"
+    config.allow_win32_input_mode = false
+    config.window_padding = { left = 0, right = 0, top = 0, bottom = 0 }
 
-config.wsl_domains = {{
-    name = "WSL:Ubuntu-22.04", distribution = "Ubuntu-22.04",
-    username = "andy", default_cwd = "~",
-}}
+    config.wsl_domains = {{
+        name = "WSL:Ubuntu-22.04", distribution = "Ubuntu-22.04",
+        username = "andy", default_cwd = "~",
+    }}
+end
 
 -- ─── tab bar ─────────────────────────────────────────────────────────────────
 
@@ -301,4 +309,7 @@ config.keys = {
     },
 }
 
+if wezterm.target_triple:find("apple") then
+    table.insert(config.keys, { key = "d", mods = "SUPER", action = act.SplitPane({ direction = "Right" }) })
+end
 return config
